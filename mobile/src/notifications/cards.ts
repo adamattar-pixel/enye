@@ -17,6 +17,8 @@ export interface NotificationCard {
   cardId: string;
   questionTitle: string;
   questionBody: string;
+  /** Ligne de contexte pour la carte personnalisée (ex. le temps de conjugaison). */
+  detail: string;
   answerTitle: string;
   answerBody: string;
 }
@@ -40,6 +42,7 @@ export async function buildNotificationCards(
     cardId: word.id,
     questionTitle: word.spanish,
     questionBody: 'Toca «Ver respuesta» para revelar.',
+    detail: word.partOfSpeech,
     answerTitle: `${word.spanish} → ${word.english}`,
     answerBody: `${word.exampleEs}\n${word.exampleEn}`,
   }));
@@ -57,6 +60,7 @@ export async function buildNotificationCards(
       cardId: row.cardId,
       questionTitle: `${verb.infinitive} · ${person}`,
       questionBody: `${TENSE_LABELS[row.tense]}\nToca «Ver respuesta» para revelar.`,
+      detail: TENSE_LABELS[row.tense],
       answerTitle: `${person} ${form}`,
       answerBody: `${verb.infinitive} (${verb.english}) · ${TENSE_LABELS[row.tense]}`,
     });

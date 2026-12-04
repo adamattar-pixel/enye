@@ -11,6 +11,13 @@ import { ScreenContainer } from '../components/ScreenContainer';
 import { CreditsScreen } from './CreditsScreen';
 import { useTheme, type SolYSombraPalette } from '../theme/solYSombra';
 import { showAlert } from '../utils/alert';
+import {
+  NOTIFICATIONS_SUPPORTED,
+  afterSettingsSaved,
+  getNotificationStatus,
+  sendTestNotification,
+  type NotificationStatus,
+} from '../notifications/settingsBridge';
 
 type Props = { db: LexisDb };
 type SubView = 'settings' | 'reminder';
@@ -129,7 +136,25 @@ function SettingsView({ db, styles }: { db: LexisDb; styles: Styles }) {
       showAlert('Plage horaire invalide', "L'heure de fin doit être après l'heure de début.");
       return;
     }
+    if (
+      NOTIFICATIONS_SUPPORTED &&
+      (!Number.isFinite(settings.notificationIntervalMinutes) ||
+        settings.notificationIntervalMinutes < 5 ||
+        settings.notificationIntervalMinutes > 240)
+    ) {
+      showAlert('Intervalle invalide', "L'intervalle entre deux notifications doit être entre 5 et 240 minutes.");
+      return;
+    }
     await saveSettings(db, settings);
+    // Replanifie les notifications avec la nouvelle fenêtre/le nouvel
+    // intervalle (no-op sur desktop). Une erreur ici ne doit pas faire
+    // croire que les réglages n'ont pas été enregistrés.
+    try {
+      await afterSettingsSaved(db);
+    } catch (error) {
+      showAlert('Réglages enregistrés', `Mais les notifications n'ont pas pu être replanifiées : ${String(error)}`);
+      return;
+    }
     showAlert('Enregistré', 'Les réglages ont été mis à jour.');
   };
 
@@ -169,6 +194,33 @@ function SettingsView({ db, styles }: { db: LexisDb; styles: Styles }) {
         <NumberField styles={styles} label="Début (heure)" value={settings.windowStartHour} onChange={(v) => update({ windowStartHour: v })} compact />
         <NumberField styles={styles} label="Fin (heure)" value={settings.windowEndHour} onChange={(v) => update({ windowEndHour: v })} compact />
       </View>
+
+      {NOTIFICATIONS_SUPPORTED && (
+        <>
+          <Text style={styles.fieldLabel}>Notifications sur l'écran verrouillé</Text>
+          <Text style={styles.fieldHint}>
+            Une carte (vocabulaire ou conjugaison) à intervalle fixe pendant la plage horaire ci-dessus.
+          </Text>
+          <View style={styles.tagToggleWrap}>
+            <AnimatedPressable
+              style={[styles.chip, settings.notificationsEnabled && styles.chipActive]}
+              haptic="none"
+              scaleTo={0.92}
+              onPress={() => update({ notificationsEnabled: !settings.notificationsEnabled })}
+            >
+              <Text style={[styles.chipText, settings.notificationsEnabled && styles.chipTextActive]}>
+                {settings.notificationsEnabled ? 'Activées' : 'Désactivées'}
+              </Text>
+            </AnimatedPressable>
+          </View>
+          <NumberField
+            styles={styles}
+            label="Intervalle entre deux notifications (minutes)"
+            value={settings.notificationIntervalMinutes}
+            onChange={(v) => update({ notificationIntervalMinutes: v })}
+          />
+        </>
+      )}
 
       <Text style={styles.fieldLabel}>Niveaux actifs en vocabulaire</Text>
       <Text style={styles.fieldHint}>
@@ -313,9 +365,11 @@ function NumberField({
 function ReminderView({ db, styles }: { db: LexisDb; styles: Styles }) {
   const [state, setState] = useState<'loading' | 'none' | 'found'>('loading');
   const [count, setCount] = useState(0);
+  const [status, setStatus] = useState<NotificationStatus | null>(null);
 
   const refresh = useCallback(async () => {
     setState('loading');
+    if (NOTIFICATIONS_SUPPORTED) setStatus(await getNotificationStatus(db));
     const settings = await getSettings(db);
     const due = await getDueCardsSplit(db, new Date(), settings);
     setCount(due.length);
@@ -352,9 +406,39 @@ function ReminderView({ db, styles }: { db: LexisDb; styles: Styles }) {
         Compte lu directement en base, pas une estimation — se met à jour à chaque ouverture de cet onglet.
       </Text>
 
+      {NOTIFICATIONS_SUPPORTED && status && (
+        <Text style={styles.notificationHint}>
+          {status.permission === 'granted'
+            ? `${status.pending} notification${status.pending !== 1 ? 's' : ''} programmée${status.pending !== 1 ? 's' : ''}` +
+              (status.next
+                ? ` — prochaine : ${status.next.toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}.`
+                : '.')
+            : status.permission === 'denied'
+              ? 'Notifications refusées : active-les dans Réglages iOS → Lexis → Notifications.'
+              : "Les notifications n'ont pas encore été autorisées."}
+        </Text>
+      )}
+
       <AnimatedPressable style={[styles.button, styles.buttonOutline]} haptic="selection" onPress={refresh}>
         <Text style={styles.buttonOutlineText}>Actualiser</Text>
       </AnimatedPressable>
+
+      {NOTIFICATIONS_SUPPORTED && (
+        <AnimatedPressable
+          style={[styles.button, styles.buttonOutline, { marginTop: 12 }]}
+          haptic="selection"
+          onPress={async () => {
+            try {
+              showAlert('Notification de test', await sendTestNotification(db));
+              refresh();
+            } catch (error) {
+              showAlert('Notification de test', `Échec : ${String(error)}`);
+            }
+          }}
+        >
+          <Text style={styles.buttonOutlineText}>Envoyer une notification de test</Text>
+        </AnimatedPressable>
+      )}
     </ScrollView>
   );
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, SafeAreaView, StyleSheet, useColorScheme } from 'react-native';
+import { ActivityIndicator, AppState, SafeAreaView, StyleSheet, Text, useColorScheme } from 'react-native';
 import * as SQLite from 'expo-sqlite';
 import * as Notifications from 'expo-notifications';
 import { setAudioModeAsync } from 'expo-audio';
@@ -19,10 +19,9 @@ import { conjugationVerbs } from './src/conjugation/data';
 import { expressions } from './src/expressions/data';
 import { readingTexts } from './src/reading/data';
 import { TranscriptFetcherHost } from './src/listening/TranscriptFetcher';
-import { getSettings } from './src/data/settings';
 import { ensurePermissions, registerCategories } from './src/notifications/categories';
 import { registerRefillTask } from './src/notifications/backgroundTask';
-import { refillNotificationQueue } from './src/notifications/queue';
+import { syncNotifications } from './src/notifications/sync';
 import { handleNotificationResponse } from './src/notifications/responseHandler';
 import { RootTabs } from './src/navigation/RootTabs';
 import { ThemeProvider, solYSombraDark, solYSombraLight } from './src/theme/solYSombra';
@@ -46,6 +45,7 @@ export default function App() {
   const systemScheme = useColorScheme();
   const loadingTheme = systemScheme === 'dark' ? solYSombraDark : solYSombraLight;
   const [db, setDb] = useState<LexisDb | null>(null);
+  const [initError, setInitError] = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -65,7 +65,7 @@ export default function App() {
       // prononciation peut rester muette (https://github.com/expo/expo/issues/8235).
       await setAudioModeAsync({ playsInSilentMode: true });
 
-      await Promise.all([ensurePermissions(), registerCategories()]);
+      await registerCategories();
 
       // Réponse reçue pendant que l'app était tuée (relancée par le tap) :
       // les réponses « à chaud » passent par le listener plus bas.
@@ -74,16 +74,16 @@ export default function App() {
 
       setDb(database);
 
-      // Après l'affichage : le rechargement de la file ne doit pas
-      // retarder l'écran. Échecs non bloquants (permission refusée…).
-      getSettings(database)
-        .then((settings) => refillNotificationQueue(database, settings))
+      // Après l'affichage : ni la boîte de dialogue de permission ni le
+      // rechargement de la file ne doivent retarder l'écran. La file n'est
+      // programmée qu'une fois la permission connue. Échecs non bloquants.
+      ensurePermissions()
+        .then(() => syncNotifications(database))
         .catch((error) => console.warn('Rechargement des notifications échoué', error));
       registerRefillTask().catch((error) => console.warn('Tâche de fond non enregistrée', error));
     })().catch((error) => {
-      // Pas d'écran d'erreur dédié pour l'instant : on évite au moins
-      // le rejet de promesse silencieux.
       console.error('Initialisation de la base échouée', error);
+      setInitError(error instanceof Error ? error.message : String(error));
     });
   }, []);
 
@@ -92,13 +92,34 @@ export default function App() {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       handleNotificationResponse(db, response).catch((error) => console.warn('Réponse de notification échouée', error));
     });
-    return () => subscription.remove();
+    // Retour au premier plan : applique les notes données depuis l'écran
+    // verrouillé puis recharge la file.
+    const appState = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        syncNotifications(db).catch((error) => console.warn('Synchronisation des notifications échouée', error));
+      }
+    });
+    return () => {
+      subscription.remove();
+      appState.remove();
+    };
   }, [db]);
 
   if (!db) {
     return (
       <SafeAreaView style={[styles.loading, { backgroundColor: loadingTheme.cardBackground }]}>
-        <ActivityIndicator color={loadingTheme.buttonFilled} />
+        {initError ? (
+          <Text style={[styles.message, { color: loadingTheme.wordText }]}>
+            {`Impossible de préparer la base de données.\n\n${initError}`}
+          </Text>
+        ) : (
+          <>
+            <ActivityIndicator color={loadingTheme.buttonFilled} />
+            <Text style={[styles.message, { color: loadingTheme.metaText }]}>
+              {'Préparation de ta bibliothèque…\nLe tout premier lancement peut prendre une minute.'}
+            </Text>
+          </>
+        )}
       </SafeAreaView>
     );
   }
@@ -112,5 +133,6 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
-  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  message: { marginTop: 16, textAlign: 'center', fontSize: 14, lineHeight: 20 },
 });

@@ -4,7 +4,7 @@ The current plan only — not history. Update this file whenever the plan change
 
 ## Current
 
-- [ ] **iPhone target (Decision 017)** — done: EAS config, native DB entry, `.native` service wrappers, notification queue/handler/background task (standard buttons). To do: interval field in Réglages, Swift content extension (app colours) + App Group grade queue, first `eas build` + TestFlight, device testing, docs pass.
+- [ ] **iPhone target (Decision 017)** — code complete, awaiting the first EAS build and device test (see `docs/IPHONE.md`). Done: EAS config, `expo-sqlite` entry (`App.native.tsx`), `.native` service/alert/player wrappers, notification pipeline (fixed-interval planner, vocab + conjugation, SM-2 grading, App Group grade queue, background task), Swift content extension (app-colour card), settings UI (interval/toggle/test notification), `production-safe` fallback profile. To do after device testing: fix whatever the test shows, then update this entry.
 
 - [x] **Desktop migration (Decision 016)** — Electron (Windows) wrapping an Expo Web export, iOS/Expo Go abandoned. See `docs/DECISIONS.md` Decision 016 for the full reasoning/target comparison. Implementation status below.
 

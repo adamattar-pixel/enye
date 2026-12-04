@@ -290,7 +290,84 @@ export async function migrateDbIfNeeded(db: LexisDb): Promise<void> {
     );
 
     CREATE INDEX IF NOT EXISTS idx_book_bookmarks_book_id ON book_bookmarks(book_id);
+
+    -- Miroir des notifications locales programmées (iPhone, Decision 017) :
+    -- relie l'identifiant d'une notification à sa carte, pour appliquer
+    -- UNE fois la note donnée depuis l'écran verrouillé (l'extension
+    -- l'écrit dans l'App Group sous cet identifiant). Supprimer la ligne =
+    -- note appliquée (garde-fou contre le double comptage).
+    CREATE TABLE IF NOT EXISTS scheduled_notifications (
+      id TEXT PRIMARY KEY NOT NULL,
+      domain TEXT NOT NULL,
+      card_id TEXT NOT NULL,
+      fire_date TEXT NOT NULL
+    );
   `);
+}
+
+export interface ScheduledNotificationRow {
+  id: string;
+  domain: 'vocab' | 'conjugation';
+  cardId: string;
+  fireDate: Date;
+}
+
+interface ScheduledNotificationDbRow {
+  id: string;
+  domain: string;
+  card_id: string;
+  fire_date: string;
+}
+
+function mapScheduledNotification(r: ScheduledNotificationDbRow): ScheduledNotificationRow {
+  return {
+    id: r.id,
+    domain: r.domain === 'conjugation' ? 'conjugation' : 'vocab',
+    cardId: r.card_id,
+    fireDate: new Date(r.fire_date),
+  };
+}
+
+/** Remplace les lignes des notifications À VENIR (celles déjà parties
+ * restent tant que leur note éventuelle n'a pas été appliquée) et purge
+ * les lignes de plus de 3 jours jamais notées. */
+export async function replacePendingScheduledNotifications(
+  db: LexisDb,
+  rows: ScheduledNotificationRow[],
+  now: Date
+): Promise<void> {
+  const staleBefore = new Date(now.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM scheduled_notifications WHERE fire_date > ? OR fire_date < ?;', now.toISOString(), staleBefore);
+    for (const row of rows) {
+      await db.runAsync(
+        'INSERT OR REPLACE INTO scheduled_notifications (id, domain, card_id, fire_date) VALUES (?, ?, ?, ?);',
+        row.id,
+        row.domain,
+        row.cardId,
+        row.fireDate.toISOString()
+      );
+    }
+  });
+}
+
+/** Notifications déjà parties (échéance ≤ `now`) dont la note n'a pas
+ * encore été appliquée. */
+export async function getFiredScheduledNotifications(db: LexisDb, now: Date): Promise<ScheduledNotificationRow[]> {
+  const rows = await db.getAllAsync<ScheduledNotificationDbRow>(
+    'SELECT * FROM scheduled_notifications WHERE fire_date <= ?;',
+    now.toISOString()
+  );
+  return rows.map(mapScheduledNotification);
+}
+
+export async function getScheduledNotification(db: LexisDb, id: string): Promise<ScheduledNotificationRow | null> {
+  const row = await db.getFirstAsync<ScheduledNotificationDbRow>('SELECT * FROM scheduled_notifications WHERE id = ?;', id);
+  return row ? mapScheduledNotification(row) : null;
+}
+
+export async function deleteScheduledNotification(db: LexisDb, id: string): Promise<void> {
+  await db.runAsync('DELETE FROM scheduled_notifications WHERE id = ?;', id);
 }
 
 /** Importe dans SQLite tout mot du bundle (`words.json`) pas encore

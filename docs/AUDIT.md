@@ -48,7 +48,7 @@ Real, identified problems — not hypothetical:
 
 ## Unknowns
 
-- **iPhone target (Decision 017), nothing run on a device yet.** Verified only: `tsc` (app + Electron), `jest` (147), `expo export` for web and iOS (2026-12-04). Not verified: `expo-sqlite` boot and first-launch import time on iPhone, notifications firing/reveal/grade (lock screen, app killed), the background task, the WebView captions fetcher and YouTube player on iOS, EAS build itself (requires the user's Apple login), the Swift content extension (not written yet).
+- **iPhone target (Decision 017), nothing run on a device yet.** Verified (2026-12-04): `tsc` for the app, for the iOS resolution (`npm run typecheck:native`) and for Electron; `jest` (147); `expo export` for web and iOS; the Expo config loads with all plugins (`expo config --type introspect`). Planner (`plan.ts`) has unit tests. **Not verified:** the EAS build itself (needs the user's Apple login); the Swift extension was never compiled (no Mac/Xcode here, `expo prebuild` does not generate iOS on Windows) and its target generation by `@bacons/apple-targets` 3.0.7 has not run; `expo-sqlite` boot and first-launch import time; notification scheduling/firing, the extension's expanded card, grades from the lock screen via the App Group, the background task, captions/player/translation on iOS; App Group provisioning by EAS; whether `com.lexis.mobile` is free.
 
 Needs investigation before being treated as fact:
 

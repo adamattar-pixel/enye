@@ -1,4 +1,4 @@
-import { showAlert } from './alert';
+import { showAlert } from './alert.desktop';
 
 describe('showAlert', () => {
   // `jest.spyOn(window, 'alert')` échoue ici ("Property `alert` does not
