@@ -54,6 +54,29 @@
         }
       ]
     ],
-    "scheme": "lexis"
+    "scheme": "lexis",
+    "extra": {
+      "eas": {
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "bundleIdentifier": "com.lexis.mobile.notification-content",
+                  "targetName": "LexisNotificationContent",
+                  "entitlements": {
+                    "com.apple.security.application-groups": [
+                      "group.com.lexis.mobile"
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        },
+        "projectId": "4fc08403-bb20-48a7-aa2c-bbdfb6db2e96"
+      }
+    },
+    "owner": "adamattarpro-pixel"
   }
 }

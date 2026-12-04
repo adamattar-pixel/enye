@@ -10,7 +10,7 @@ module.exports = ({ config }) => {
   // Optionnel : le Team ID Apple (developer.apple.com → Membership). Sans
   // lui EAS signe quand même via son propre compte lié ; le plugin de
   // cible avertit seulement qu'il est absent.
-  const appleTeamId = process.env.APPLE_TEAM_ID;
+  const appleTeamId = process.env.APPLE_TEAM_ID ?? 'R7ST644NRA';
   return {
     ...config,
     ios: appleTeamId ? { ...config.ios, appleTeamId } : config.ios,
