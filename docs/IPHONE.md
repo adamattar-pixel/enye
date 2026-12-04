@@ -13,6 +13,11 @@ From `mobile/`:
 
 TestFlight builds expire after 90 days: re-run `npm run ios:release` before then.
 
+### Avoiding the 90-day TestFlight expiry (ad hoc, valid 1 year)
+1. `npx eas-cli device:create` → Website, open the link on the iPhone, install the profile (Settings → Profile Downloaded).
+2. `npm run ios:adhoc`, open the install link on the iPhone, then enable Settings → Privacy & Security → Developer Mode (it only appears after the first ad hoc install) and restart.
+3. Redo step 2 before the distribution certificate expires (2027-12-04). Installing over the TestFlight build lost the progress (confirmed): expect a fresh start.
+
 ## 2. First launch
 
 The first launch imports ~6 000 words and ~64 000 conjugation cards: a loading screen says so. Duration is not measured yet. Accept the notification permission when asked.
