@@ -55,7 +55,8 @@
     "ios:build": "npx eas-cli build -p ios --profile production",
     "ios:release": "npx eas-cli build -p ios --profile production --auto-submit",
     "ios:release:safe": "npx eas-cli build -p ios --profile production-safe --auto-submit",
-    "typecheck:native": "tsc -p tsconfig.native.json"
+    "typecheck:native": "tsc -p tsconfig.native.json",
+    "ios:adhoc": "npx eas-cli build -p ios --profile adhoc"
   },
   "jest": {
     "preset": "jest-expo"

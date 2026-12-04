@@ -23,6 +23,13 @@
       "env": {
         "LEXIS_NO_EXTENSION": "1"
       }
+    },
+    "adhoc": {
+      "extends": "production",
+      "distribution": "internal",
+      "ios": {
+        "resourceClass": "m-medium"
+      }
     }
   },
   "submit": {
