@@ -4,6 +4,8 @@ The current plan only — not history. Update this file whenever the plan change
 
 ## Current
 
+- [ ] **iPhone target (Decision 017)** — done: EAS config, native DB entry, `.native` service wrappers, notification queue/handler/background task (standard buttons). To do: interval field in Réglages, Swift content extension (app colours) + App Group grade queue, first `eas build` + TestFlight, device testing, docs pass.
+
 - [x] **Desktop migration (Decision 016)** — Electron (Windows) wrapping an Expo Web export, iOS/Expo Go abandoned. See `docs/DECISIONS.md` Decision 016 for the full reasoning/target comparison. Implementation status below.
 
 Feature-parity result (final, not a prediction):

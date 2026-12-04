@@ -8,6 +8,10 @@ export interface AppSettings {
   windowStartMinute: number;
   windowEndHour: number;
   windowEndMinute: number;
+  /** Notifications iPhone (Decision 017) : activation et intervalle FIXE
+   * (minutes) entre deux cartes dans la fenêtre ci-dessus. */
+  notificationsEnabled: boolean;
+  notificationIntervalMinutes: number;
   /** Tags exclus de l'introduction de nouveaux mots (voir docs/PLAN.md /
    * "activer ou désactiver des thèmes"). N'affecte pas les mots déjà en
    * apprentissage/révision — seulement quels mots deviennent "nouveaux"
@@ -65,10 +69,12 @@ export interface AppSettings {
 export const defaultSettings: AppSettings = {
   newCardsPerDay: 8,
   reviewCapPerDay: 22,
-  windowStartHour: 8,
+  windowStartHour: 10,
   windowStartMinute: 0,
-  windowEndHour: 22,
+  windowEndHour: 18,
   windowEndMinute: 0,
+  notificationsEnabled: true,
+  notificationIntervalMinutes: 30,
   disabledTags: [],
   disabledLevels: [],
   themeOverride: 'system',

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, SafeAreaView, StyleSheet, useColorScheme } from 'react-native';
 import * as SQLite from 'expo-sqlite';
+import * as Notifications from 'expo-notifications';
 import { setAudioModeAsync } from 'expo-audio';
 import {
   DB_NAME,
@@ -18,6 +19,11 @@ import { conjugationVerbs } from './src/conjugation/data';
 import { expressions } from './src/expressions/data';
 import { readingTexts } from './src/reading/data';
 import { TranscriptFetcherHost } from './src/listening/TranscriptFetcher';
+import { getSettings } from './src/data/settings';
+import { ensurePermissions, registerCategories } from './src/notifications/categories';
+import { registerRefillTask } from './src/notifications/backgroundTask';
+import { refillNotificationQueue } from './src/notifications/queue';
+import { handleNotificationResponse } from './src/notifications/responseHandler';
 import { RootTabs } from './src/navigation/RootTabs';
 import { ThemeProvider, solYSombraDark, solYSombraLight } from './src/theme/solYSombra';
 
@@ -59,13 +65,35 @@ export default function App() {
       // prononciation peut rester muette (https://github.com/expo/expo/issues/8235).
       await setAudioModeAsync({ playsInSilentMode: true });
 
+      await Promise.all([ensurePermissions(), registerCategories()]);
+
+      // Réponse reçue pendant que l'app était tuée (relancée par le tap) :
+      // les réponses « à chaud » passent par le listener plus bas.
+      const lastResponse = await Notifications.getLastNotificationResponseAsync();
+      if (lastResponse) await handleNotificationResponse(database, lastResponse);
+
       setDb(database);
+
+      // Après l'affichage : le rechargement de la file ne doit pas
+      // retarder l'écran. Échecs non bloquants (permission refusée…).
+      getSettings(database)
+        .then((settings) => refillNotificationQueue(database, settings))
+        .catch((error) => console.warn('Rechargement des notifications échoué', error));
+      registerRefillTask().catch((error) => console.warn('Tâche de fond non enregistrée', error));
     })().catch((error) => {
       // Pas d'écran d'erreur dédié pour l'instant : on évite au moins
       // le rejet de promesse silencieux.
       console.error('Initialisation de la base échouée', error);
     });
   }, []);
+
+  useEffect(() => {
+    if (!db) return;
+    const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
+      handleNotificationResponse(db, response).catch((error) => console.warn('Réponse de notification échouée', error));
+    });
+    return () => subscription.remove();
+  }, [db]);
 
   if (!db) {
     return (

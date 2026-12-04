@@ -48,6 +48,8 @@ Real, identified problems — not hypothetical:
 
 ## Unknowns
 
+- **iPhone target (Decision 017), nothing run on a device yet.** Verified only: `tsc` (app + Electron), `jest` (147), `expo export` for web and iOS (2026-12-04). Not verified: `expo-sqlite` boot and first-launch import time on iPhone, notifications firing/reveal/grade (lock screen, app killed), the background task, the WebView captions fetcher and YouTube player on iOS, EAS build itself (requires the user's Apple login), the Swift content extension (not written yet).
+
 Needs investigation before being treated as fact:
 
 - Whether the fixed listening-captions pipeline (see Facts above) holds up across other videos/languages beyond the one directly tested (`dQw4w9WgXcQ`, auto-translated `es-419`) — a manually-created (not auto-generated) Spanish caption track, and a video with no captions at all, haven't been tried yet.

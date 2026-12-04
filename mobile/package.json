@@ -48,7 +48,9 @@
     "electron:start": "electron electron-dist/electron/main.js",
     "desktop": "npm run electron:build && concurrently -k -s first \"expo start --web\" \"wait-on http://localhost:8081 && npm run electron:start\"",
     "desktop:export": "expo export --platform web",
-    "desktop:package": "npm run electron:build && npm run desktop:export && electron-builder --win"
+    "desktop:package": "npm run electron:build && npm run desktop:export && electron-builder --win",
+    "ios:build": "eas build -p ios --profile production",
+    "ios:release": "eas build -p ios --profile production --auto-submit"
   },
   "jest": {
     "preset": "jest-expo"

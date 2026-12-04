@@ -1023,6 +1023,13 @@ function mapConjugationCardRow(r: ConjugationCardRow): DueConjugationCardRow {
   };
 }
 
+/** Carte de conjugaison par id (`verbId:tense:person`) — sert à noter
+ * une carte depuis une réponse de notification, sans session ouverte. */
+export async function getConjugationCardById(db: LexisDb, cardId: string): Promise<DueConjugationCardRow | null> {
+  const row = await db.getFirstAsync<ConjugationCardRow>('SELECT * FROM conjugation_cards WHERE id = ?;', cardId);
+  return row ? mapConjugationCardRow(row) : null;
+}
+
 function conjugationCardId(verbId: string, tense: ConjugationTense, person: number): string {
   return `${verbId}:${tense}:${person}`;
 }
