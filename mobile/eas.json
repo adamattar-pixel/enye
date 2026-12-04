@@ -15,7 +15,8 @@
       "autoIncrement": true,
       "ios": {
         "resourceClass": "m-medium"
-      }
+      },
+      "environment": "production"
     },
     "production-safe": {
       "extends": "production",

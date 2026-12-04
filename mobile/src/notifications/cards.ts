@@ -4,6 +4,8 @@ import { getDueCardsSplit, getDueConjugationCardsSplit } from '../data/database'
 import type { LexisDb } from '../data/dbTypes';
 import type { AppSettings } from '../data/settings';
 import { interleave } from './plan';
+import { buildVocabCardText } from './vocabCard';
+import wordsFr from './wordsFr.json';
 
 export type NotificationDomain = 'vocab' | 'conjugation';
 
@@ -40,11 +42,7 @@ export async function buildNotificationCards(
   const vocab: NotificationCard[] = vocabRows.map(({ word }) => ({
     domain: 'vocab',
     cardId: word.id,
-    questionTitle: word.spanish,
-    questionBody: 'Toca «Ver respuesta» para revelar.',
-    detail: word.partOfSpeech,
-    answerTitle: `${word.spanish} → ${word.english}`,
-    answerBody: `${word.exampleEs}\n${word.exampleEn}`,
+    ...buildVocabCardText(word, (wordsFr as Record<string, string>)[word.id]),
   }));
 
   const conjugation: NotificationCard[] = [];
